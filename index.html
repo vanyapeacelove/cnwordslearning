@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>识字乐园</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; }
+@keyframes bounce { 0%,100%{ transform: translateY(0) } 50%{ transform: translateY(-8px) } }
+@keyframes fall { to { transform: translateY(105vh) rotate(720deg); } }
+@keyframes pulse { 0%,100%{ transform: scale(1) } 50%{ transform: scale(1.05) } }
+@keyframes popIn { from { transform: scale(0.5); opacity: 0 } to { transform: scale(1); opacity: 1 } }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
+
+<script type="text/babel">
+var useState = React.useState;
+var useEffect = React.useEffect;
+var useRef = React.useRef;
+var useCallback = React.useCallback;
+
+var WORDS = [
+  {
+    char: "\u65e5", pinyin: "r\u00ec", meaning: "\u592a\u9633/\u5929",
+    emoji: "\u2600\ufe0f", color: "#FF6B35",
+    words: ["\u65e5\u51fa", "\u751f\u65e5", "\u65e5\u8bb0"],
+    sentence: "\u4eca\u5929\u662f\u4e2a\u597d\u65e5\u5b50\u3002",
+    strokes: [
+      { d: "M20,10 L80,10 L80,90 L20,90 Z" },
+      { d: "M20,50 L80,50" },
+    ]
+  },
+  {
+    char: "\u6708", pinyin: "yu\u00e8", meaning: "\u6708\u4eae",
+    emoji: "\ud83c\udf19", color: "#5B8DEF",
+    words: ["\u6708\u4eae", "\u4e00\u6708", "\u6708\u997c"],
+    sentence: "\u6708\u4eae\u5f2f\u5f2f\u50cf\u5c0f\u8239\u3002",
+    strokes: [
+      { d: "M70,10 L30,10 Q20,10 20,20 L20,90" },
+      { d: "M70,10 L70,90" },
+      { d: "M20,40 L70,40" },
+      { d: "M20,65 L70,65" },
+    ]
+  },
+  {
+    char: "\u6c34", pinyin: "shu\u01d0", meaning: "\u6c34/\u6db2\u4f53",
+    emoji: "\ud83d\udca7", color: "#00B4D8",
+    words: ["\u559d\u6c34", "\u6c34\u679c", "\u6cb3\u6c34"],
+    sentence: "\u5c0f\u9c7c\u5728\u6c34\u91cc\u6e38\u3002",
+    strokes: [
+      { d: "M50,5 L50,95" },
+      { d: "M15,35 Q30,50 50,60" },
+      { d: "M85,35 Q70,50 50,60" },
+      { d: "M25,70 Q35,80 50,75" },
+    ]
+  },
+  {
+    char: "\u706b", pinyin: "hu\u01d2", meaning: "\u706b\u7130",
+    emoji: "\ud83d\udd25", color: "#E63946",
+    words: ["\u706b\u8f66", "\u706d\u706b", "\u706b\u5c71"],
+    sentence: "\u51ac\u5929\u7684\u706b\u7089\u5f88\u6e29\u6696\u3002",
+    strokes: [
+      { d: "M30,60 Q35,30 50,15" },
+      { d: "M70,60 Q65,30 50,15" },
+      { d: "M15,85 Q30,50 45,70" },
+      { d: "M85,85 Q70,50 55,70" },
+    ]
+  },
+  {
+    char: "\u5c71", pinyin: "sh\u0101n", meaning: "\u9ad8\u5c71",
+    emoji: "\u26f0\ufe0f", color: "#2D6A4F",
+    words: ["\u5c71\u4e0a", "\u706b\u5c71", "\u722c\u5c71"],
+    sentence: "\u6211\u548c\u7238\u7238\u4e00\u8d77\u722c\u5c71\u3002",
+    strokes: [
+      { d: "M50,10 L50,90" },
+      { d: "M15,35 L15,90" },
+      { d: "M85,35 L85,90" },
+      { d: "M15,90 L85,90" },
+    ]
+  },
+  {
+    char: "\u53e3", pinyin: "k\u01d2u", meaning: "\u5634\u5df4",
+    emoji: "\ud83d\udc44", color: "#E07A5F",
+    words: ["\u5f00\u53e3", "\u95e8\u53e3", "\u4eba\u53e3"],
+    sentence: "\u5f20\u5f00\u53e3\u8bf4\u554a\u3002",
+    strokes: [
+      { d: "M25,15 L25,85" },
+      { d: "M25,15 L75,15" },
+      { d: "M75,15 L75,85" },
+      { d: "M25,85 L75,85" },
+    ]
+  },
+  {
+    char: "\u5927", pinyin: "d\u00e0", meaning: "\u5927\u7684",
+    emoji: "\ud83d\udc18", color: "#7B2CBF",
+    words: ["\u5927\u5c0f", "\u5927\u4eba", "\u5927\u5bb6"],
+    sentence: "\u5927\u8c61\u7684\u8033\u6735\u5927\u5927\u7684\u3002",
+    strokes: [
+      { d: "M15,30 L85,30" },
+      { d: "M50,5 L50,65" },
+      { d: "M50,65 Q30,80 15,95" },
+      { d: "M50,65 Q70,80 85,95" },
+    ]
+  },
+  {
+    char: "\u5c0f", pinyin: "xi\u01ceo", meaning: "\u5c0f\u7684",
+    emoji: "\ud83d\udc1c", color: "#F4A261",
+    words: ["\u5927\u5c0f", "\u5c0f\u9e1f", "\u5c0f\u670b\u53cb"],
+    sentence: "\u5c0f\u8682\u8681\u642c\u7cae\u98df\u3002",
+    strokes: [
+      { d: "M50,10 L50,90" },
+      { d: "M20,30 Q30,55 45,70" },
+      { d: "M80,30 Q70,55 55,70" },
+    ]
+  },
+  {
+    char: "\u4eba", pinyin: "r\u00e9n", meaning: "\u4eba/\u4eba\u4eec",
+    emoji: "\ud83e\uddd1", color: "#E76F51",
+    words: ["\u4eba\u4eec", "\u5927\u4eba", "\u597d\u4eba"],
+    sentence: "\u516c\u56ed\u91cc\u6709\u5f88\u591a\u4eba\u3002",
+    strokes: [
+      { d: "M50,10 Q35,50 10,90" },
+      { d: "M50,10 Q65,50 90,90" },
+    ]
+  },
+  {
+    char: "\u9c7c", pinyin: "y\u00fa", meaning: "\u9c7c\u513f",
+    emoji: "\ud83d\udc1f", color: "#0077B6",
+    words: ["\u5c0f\u9c7c", "\u91d1\u9c7c", "\u9c7c\u513f"],
+    sentence: "\u5c0f\u9c7c\u5728\u6c34\u91cc\u5feb\u4e50\u5730\u6e38\u3002",
+    strokes: [
+      { d: "M25,10 Q50,5 75,10" },
+      { d: "M25,10 L25,45" },
+      { d: "M75,10 L75,45" },
+      { d: "M25,27 L75,27" },
+      { d: "M25,45 L75,45" },
+      { d: "M50,45 L50,65" },
+      { d: "M20,65 L50,55 L80,65" },
+      { d: "M20,80 L50,90 L80,80" },
+    ]
+  },
+];
+
+function speak(text) {
+  window.speechSynthesis.cancel();
+  var u = new SpeechSynthesisUtterance(text);
+  u.lang = "zh-CN";
+  u.rate = 0.7;
+  u.pitch = 1.1;
+  window.speechSynthesis.speak(u);
+}
+
+function StrokeAnimation(props) {
+  var strokes = props.strokes;
+  var color = props.color;
+  var playing = props.playing;
+  var onDone = props.onDone;
+
+  var s1 = useState(0), currentStroke = s1[0], setCurrentStroke = s1[1];
+  var s2 = useState(0), currentProgress = s2[0], setCurrentProgress = s2[1];
+  var animRef = useRef(null);
+  var sRef = useRef(0);
+  var pRef = useRef(0);
+
+  useEffect(function () {
+    if (!playing) {
+      sRef.current = 0;
+      pRef.current = 0;
+      setCurrentStroke(0);
+      setCurrentProgress(0);
+      return;
+    }
+    function loop() {
+      pRef.current += 0.025;
+      if (pRef.current >= 1) {
+        pRef.current = 0;
+        sRef.current = sRef.current + 1;
+      }
+      if (sRef.current >= strokes.length) {
+        if (onDone) onDone();
+        return;
+      }
+      setCurrentStroke(sRef.current);
+      setCurrentProgress(pRef.current);
+      animRef.current = requestAnimationFrame(loop);
+    }
+    animRef.current = requestAnimationFrame(loop);
+    return function () { cancelAnimationFrame(animRef.current); };
+  }, [playing, strokes, onDone]);
+
+  var items = strokes.map(function (stroke, idx) {
+    var opacity = 0.15;
+    if (idx < currentStroke) opacity = 1;
+    else if (idx === currentStroke) opacity = 0.9;
+    var sw = idx === currentStroke ? 6 : 4;
+    var dp = 0;
+    if (idx < currentStroke) dp = 1;
+    else if (idx === currentStroke) dp = currentProgress;
+    return React.createElement("path", {
+      key: idx, d: stroke.d, fill: "none",
+      stroke: color, strokeWidth: sw, strokeLinecap: "round",
+      opacity: opacity, strokeDasharray: 300, strokeDashoffset: 300 * (1 - dp)
+    });
+  });
+
+  return React.createElement("svg", { viewBox: "0 0 100 100", style: { width: "100%", height: "100%" } },
+    React.createElement("rect", { x: 2, y: 2, width: 96, height: 96, fill: "none", stroke: "#ddd", strokeWidth: 0.5, strokeDasharray: "4 4" }),
+    React.createElement("line", { x1: 50, y1: 2, x2: 50, y2: 98, stroke: "#eee", strokeWidth: 0.3, strokeDasharray: "3 3" }),
+    React.createElement("line", { x1: 2, y1: 50, x2: 98, y2: 50, stroke: "#eee", strokeWidth: 0.3, strokeDasharray: "3 3" }),
+    items
+  );
+}
+
+function DrawingPad(props) {
+  var char = props.char;
+  var color = props.color;
+  var canvasRef = useRef(null);
+  var drawing = useRef(false);
+  var lastPos = useRef(null);
+
+  function getPos(e) {
+    var r = canvasRef.current.getBoundingClientRect();
+    var t = e.touches ? e.touches[0] : e;
+    return [t.clientX - r.left, t.clientY - r.top];
+  }
+  function start(e) { e.preventDefault(); drawing.current = true; lastPos.current = getPos(e); }
+  function move(e) {
+    e.preventDefault();
+    if (!drawing.current) return;
+    var ctx = canvasRef.current.getContext("2d");
+    var p = getPos(e);
+    ctx.strokeStyle = color; ctx.lineWidth = 6; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(lastPos.current[0], lastPos.current[1]); ctx.lineTo(p[0], p[1]); ctx.stroke();
+    lastPos.current = p;
+  }
+  function end() { drawing.current = false; }
+  function clear() { var c = canvasRef.current; c.getContext("2d").clearRect(0, 0, c.width, c.height); }
+  useEffect(function () { clear(); }, [char]);
+
+  return (
+    <div style={{ position: "relative" }}>
+      <canvas ref={canvasRef} width={240} height={240}
+        onMouseDown={start} onMouseMove={move} onMouseUp={end} onMouseLeave={end}
+        onTouchStart={start} onTouchMove={move} onTouchEnd={end}
+        style={{
+          border: "3px solid #e0e0e0", borderRadius: 16, background: "#fffdf7",
+          touchAction: "none", cursor: "crosshair",
+          backgroundImage: "linear-gradient(#f0e0d0 1px, transparent 1px), linear-gradient(90deg, #f0e0d0 1px, transparent 1px), linear-gradient(#e8d0c0 1px, transparent 1px), linear-gradient(90deg, #e8d0c0 1px, transparent 1px)",
+          backgroundSize: "120px 120px, 120px 120px, 240px 240px, 240px 240px",
+        }}
+      />
+      <div style={{
+        position: "absolute", top: "50%", left: "50%", transform: "translate(-50%,-50%)",
+        fontSize: 120, color: color + "22", pointerEvents: "none", fontFamily: "KaiTi, STKaiti, serif", lineHeight: 1
+      }}>{char}</div>
+      <button onClick={clear} style={{
+        position: "absolute", top: 8, right: 8, background: "#fff", border: "2px solid #ddd",
+        borderRadius: 20, width: 36, height: 36, cursor: "pointer", fontSize: 16,
+        display: "flex", alignItems: "center", justifyContent: "center"
+      }}>{"\ud83d\uddd1\ufe0f"}</button>
+    </div>
+  );
+}
+
+var STEP_LABELS = [
+  "\ud83d\udc40 \u770b\u5b57\u8ba4\u5f62",
+  "\ud83d\udc42 \u542c\u97f3\u8ddf\u8bfb",
+  "\ud83d\udca1 \u56fe\u7247\u8054\u60f3",
+  "\ud83d\udcdd \u7ec4\u8bcd\u9020\u53e5",
+  "\u270d\ufe0f \u52a8\u624b\u5199\u4e00\u5199",
+  "\ud83c\udf89 \u5b66\u4f1a\u5566\uff01"
+];
+
+var STEP_NAMES = ["\u770b\u5b57", "\u542c\u97f3", "\u8054\u60f3", "\u7ec4\u8bcd", "\u63cf\u5199", "\u5b8c\u6210"];
+
+function Confetti() {
+  var colors = ["#FF6B35","#5B8DEF","#2D6A4F","#E63946","#F4A261","#7B2CBF","#00B4D8"];
+  var pieces = [];
+  for (var i = 0; i < 40; i++) {
+    pieces.push(
+      <div key={i} style={{
+        position: "absolute", left: (Math.random() * 100) + "%", top: -20,
+        width: 10 + Math.random() * 10, height: 10 + Math.random() * 10,
+        background: colors[i % colors.length],
+        borderRadius: Math.random() > 0.5 ? "50%" : "2px",
+        animation: "fall " + (1.5 + Math.random() * 2) + "s ease-in forwards",
+        animationDelay: (Math.random() * 0.5) + "s", opacity: 0.85,
+      }} />
+    );
+  }
+  return <div style={{ position: "fixed", inset: 0, pointerEvents: "none", zIndex: 999 }}>{pieces}</div>;
+}
+
+function App() {
+  var s1 = useState(0), wordIdx = s1[0], setWordIdx = s1[1];
+  var s2 = useState(0), step = s2[0], setStep = s2[1];
+  var s3 = useState(false), animPlaying = s3[0], setAnimPlaying = s3[1];
+  var s4 = useState([]), learned = s4[0], setLearned = s4[1];
+  var s5 = useState(false), showConfetti = s5[0], setShowConfetti = s5[1];
+  var s6 = useState(true), showMenu = s6[0], setShowMenu = s6[1];
+
+  var word = WORDS[wordIdx];
+
+  function nextStep() {
+    if (step < 5) {
+      setStep(step + 1);
+      if (step + 1 === 1) speak(word.char);
+    }
+  }
+  function prevStep() { if (step > 0) setStep(step - 1); }
+
+  function complete() {
+    if (learned.indexOf(wordIdx) === -1) setLearned(learned.concat([wordIdx]));
+    setShowConfetti(true);
+    speak("\u592a\u68d2\u4e86\uff01\u4f60\u5b66\u4f1a\u4e86" + word.char);
+    setTimeout(function () { setShowConfetti(false); }, 3000);
+  }
+
+  function goToWord(idx) {
+    setWordIdx(idx);
+    setStep(0);
+    setAnimPlaying(false);
+    setShowMenu(false);
+  }
+
+  function nextWord() { goToWord((wordIdx + 1) % WORDS.length); }
+
+  // ===== MENU =====
+  if (showMenu) {
+    var wordButtons = WORDS.map(function (w, i) {
+      var done = learned.indexOf(i) !== -1;
+      return (
+        <button key={i} onClick={function () { goToWord(i); }} style={{
+          background: done ? "linear-gradient(135deg, " + w.color + "22, " + w.color + "11)" : "#fff",
+          border: "2.5px solid " + (done ? w.color : "#e8e8e8"),
+          borderRadius: 16, padding: "12px 4px", cursor: "pointer",
+          display: "flex", flexDirection: "column", alignItems: "center", gap: 2,
+          boxShadow: done ? "0 2px 8px " + w.color + "33" : "0 2px 6px rgba(0,0,0,0.06)",
+          transition: "all 0.2s", position: "relative"
+        }}>
+          {done && <span style={{
+            position: "absolute", top: -6, right: -6, background: "#4CAF50",
+            color: "#fff", borderRadius: "50%", width: 20, height: 20, fontSize: 12,
+            display: "flex", alignItems: "center", justifyContent: "center"
+          }}>{"\u2713"}</span>}
+          <span style={{ fontSize: 36, fontFamily: "KaiTi, STKaiti, serif", color: w.color, lineHeight: 1 }}>{w.char}</span>
+          <span style={{ fontSize: 12, color: "#999" }}>{w.pinyin}</span>
+          <span style={{ fontSize: 18 }}>{w.emoji}</span>
+        </button>
+      );
+    });
+
+    return (
+      <div style={{ minHeight: "100vh", background: "linear-gradient(135deg, #FFF5E1 0%, #FFE0F0 50%, #E0F0FF 100%)", padding: "20px 12px" }}>
+        <div style={{ textAlign: "center", marginBottom: 24 }}>
+          <div style={{ fontSize: 48, animation: "bounce 2s ease infinite" }}>{"\ud83d\udcda"}</div>
+          <h1 style={{ fontSize: 28, color: "#333", margin: "8px 0 4px" }}>{"\u8bc6\u5b57\u4e50\u56ed"}</h1>
+          <p style={{ color: "#888", fontSize: 14 }}>{"\u70b9\u51fb\u6c49\u5b57\u5f00\u59cb\u5b66\u4e60\u5427\uff01"}</p>
+          <div style={{ display: "inline-block", background: "#fff", borderRadius: 20, padding: "4px 16px", marginTop: 8, fontSize: 13, color: "#666" }}>
+            {"\u5df2\u5b66 "}<b style={{ color: "#E63946", fontSize: 18 }}>{learned.length}</b>{" / " + WORDS.length + " \u5b57"}
+          </div>
+        </div>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(90px, 1fr))", gap: 12, maxWidth: 500, margin: "0 auto" }}>
+          {wordButtons}
+        </div>
+      </div>
+    );
+  }
+
+  // ===== LEARNING =====
+  var progressBars = STEP_NAMES.map(function (s, i) {
+    return <div key={i} style={{ flex: 1, height: 6, borderRadius: 3, background: i <= step ? word.color : "#e0e0e0", transition: "all 0.3s" }} />;
+  });
+
+  var content = null;
+
+  if (step === 0) {
+    content = (
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 120, fontFamily: "KaiTi, STKaiti, serif", color: word.color, lineHeight: 1.1, margin: "8px 0" }}>{word.char}</div>
+        <div style={{ fontSize: 24, color: "#666", marginBottom: 8 }}>{word.pinyin}</div>
+        <div style={{ fontSize: 48 }}>{word.emoji}</div>
+        <button onClick={function () { speak(word.char); }} style={{
+          marginTop: 16, background: word.color + "15", border: "2px solid " + word.color,
+          borderRadius: 30, padding: "10px 28px", fontSize: 18, cursor: "pointer", color: word.color, fontWeight: 600
+        }}>{"\ud83d\udd0a \u70b9\u51fb\u542c\u53d1\u97f3"}</button>
+      </div>
+    );
+  } else if (step === 1) {
+    content = (
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 80, fontFamily: "KaiTi, STKaiti, serif", color: word.color, lineHeight: 1 }}>{word.char}</div>
+        <div style={{ fontSize: 36, color: "#555", margin: "8px 0" }}>{word.pinyin}</div>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", marginTop: 16, flexWrap: "wrap" }}>
+          <button onClick={function () { speak(word.char); }} style={{
+            background: word.color, color: "#fff", border: "none", borderRadius: 20,
+            padding: "14px 28px", fontSize: 18, cursor: "pointer", fontWeight: 600,
+            boxShadow: "0 3px 12px " + word.color + "44"
+          }}>{"\ud83d\udd0a \u518d\u542c\u4e00\u6b21"}</button>
+          <button onClick={function () { speak(word.words[0]); }} style={{
+            background: "#fff", color: word.color, border: "2px solid " + word.color,
+            borderRadius: 20, padding: "14px 24px", fontSize: 18, cursor: "pointer"
+          }}>{"\ud83d\udce2 \u542c\u8bcd\u8bed \"" + word.words[0] + "\""}</button>
+        </div>
+        <p style={{ color: "#aaa", fontSize: 13, marginTop: 16 }}>{"\u8ddf\u7740\u8bfb\u4e00\u8bfb\u5427\uff01"}</p>
+      </div>
+    );
+  } else if (step === 2) {
+    content = (
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 100, margin: "12px 0", animation: "bounce 2s ease infinite" }}>{word.emoji}</div>
+        <div style={{ fontSize: 60, fontFamily: "KaiTi, STKaiti, serif", color: word.color, lineHeight: 1 }}>{word.char}</div>
+        <div style={{ marginTop: 16, background: word.color + "10", borderRadius: 16, padding: 16, fontSize: 16, color: "#555", lineHeight: 1.8 }}>
+          <b style={{ color: word.color }}>{"\"" + word.char + "\""}</b>{" \u7684\u610f\u601d\u662f "}<b>{word.meaning}</b>
+          <br />
+          <span style={{ fontSize: 14 }}>{"\u770b\u5230 " + word.emoji + " \u5c31\u60f3\u5230 "}<b style={{ color: word.color }}>{word.char}</b>{" \u5427\uff01"}</span>
+        </div>
+      </div>
+    );
+  } else if (step === 3) {
+    var wordBtns = word.words.map(function (w, i) {
+      var alphas = ["20", "30", "40"];
+      return (
+        <button key={i} onClick={function () { speak(w); }} style={{
+          background: word.color + alphas[i], border: "none", borderRadius: 16,
+          padding: "12px 20px", fontSize: 22, cursor: "pointer", color: "#333",
+          fontFamily: "KaiTi, STKaiti, serif"
+        }}>{w + " \ud83d\udd0a"}</button>
+      );
+    });
+    content = (
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 60, fontFamily: "KaiTi, STKaiti, serif", color: word.color, lineHeight: 1 }}>{word.char}</div>
+        <div style={{ marginTop: 16, display: "flex", gap: 10, justifyContent: "center", flexWrap: "wrap" }}>{wordBtns}</div>
+        <div style={{ marginTop: 20, background: "#FFFDE7", borderRadius: 16, padding: 16, fontSize: 18, color: "#555", border: "2px dashed #FFD54F" }}>
+          {"\ud83d\udcd6 " + word.sentence}
+        </div>
+      </div>
+    );
+  } else if (step === 4) {
+    content = (
+      <div style={{ textAlign: "center" }}>
+        <div style={{ fontSize: 14, color: "#999", marginBottom: 8 }}>{"\u770b\u7740\u7b14\u987a\uff0c\u5728\u4e0b\u9762\u7684\u683c\u5b50\u91cc\u5199\u4e00\u5199\u5427\uff01"}</div>
+        <div style={{ display: "flex", gap: 12, justifyContent: "center", alignItems: "start", flexWrap: "wrap" }}>
+          <div style={{ width: 120, height: 120 }}>
+            <StrokeAnimation strokes={word.strokes} color={word.color} playing={animPlaying}
+              onDone={function () { setAnimPlaying(false); }} />
+          </div>
+          <DrawingPad char={word.char} color={word.color} />
+        </div>
+        <button onClick={function () { setAnimPlaying(true); }} style={{
+          marginTop: 12, background: word.color + "15", border: "2px solid " + word.color,
+          borderRadius: 20, padding: "8px 20px", fontSize: 14, cursor: "pointer", color: word.color
+        }}>{"\u25b6\ufe0f \u64ad\u653e\u7b14\u987a"}</button>
+      </div>
+    );
+  } else if (step === 5) {
+    content = (
+      <div style={{ textAlign: "center", padding: "20px 0" }}>
+        <div style={{ fontSize: 64, animation: "bounce 1s ease infinite" }}>{"\ud83c\udf89"}</div>
+        <div style={{ fontSize: 80, fontFamily: "KaiTi, STKaiti, serif", color: word.color, lineHeight: 1, margin: "12px 0" }}>{word.char}</div>
+        <div style={{ fontSize: 20, color: "#333", marginBottom: 4 }}>
+          {"\u592a\u68d2\u4e86\uff01\u4f60\u5b66\u4f1a\u4e86 "}<b style={{ color: word.color }}>{"\"" + word.char + "\""}</b>
+        </div>
+        <div style={{ fontSize: 14, color: "#999" }}>{word.pinyin + " \u00b7 " + word.meaning}</div>
+        {learned.indexOf(wordIdx) === -1 && (
+          <button onClick={complete} style={{
+            marginTop: 20, background: "linear-gradient(135deg, " + word.color + ", " + word.color + "cc)",
+            color: "#fff", border: "none", borderRadius: 24, padding: "14px 36px",
+            fontSize: 18, cursor: "pointer", fontWeight: 700, boxShadow: "0 4px 15px " + word.color + "55",
+            animation: "pulse 1.5s ease infinite"
+          }}>{"\u2b50 \u6807\u8bb0\u4e3a\u5df2\u5b66\u4f1a"}</button>
+        )}
+        {learned.indexOf(wordIdx) !== -1 && (
+          <div style={{ marginTop: 16, color: "#4CAF50", fontSize: 16, fontWeight: 600 }}>{"\u2705 \u5df2\u638c\u63e1\uff01"}</div>
+        )}
+        <button onClick={nextWord} style={{
+          marginTop: 12, background: "#fff", border: "2px solid " + word.color,
+          borderRadius: 24, padding: "12px 32px", fontSize: 16, cursor: "pointer",
+          color: word.color, fontWeight: 600, display: "block", marginLeft: "auto", marginRight: "auto"
+        }}>{"\ud83d\udc49 \u5b66\u4e0b\u4e00\u4e2a\u5b57"}</button>
+      </div>
+    );
+  }
+
+  return (
+    <div style={{
+      minHeight: "100vh",
+      background: "linear-gradient(160deg, " + word.color + "08 0%, " + word.color + "15 100%)",
+      padding: "12px 12px 80px"
+    }}>
+      {showConfetti && <Confetti />}
+
+      <div style={{ display: "flex", alignItems: "center", marginBottom: 12, gap: 8 }}>
+        <button onClick={function () { setShowMenu(true); }} style={{
+          background: "#fff", border: "none", borderRadius: 12, width: 44, height: 44,
+          fontSize: 20, cursor: "pointer", boxShadow: "0 2px 6px rgba(0,0,0,0.06)",
+          display: "flex", alignItems: "center", justifyContent: "center"
+        }}>{"\ud83c\udfe0"}</button>
+        <div style={{ flex: 1, display: "flex", gap: 4, alignItems: "center" }}>{progressBars}</div>
+        <span style={{ fontSize: 12, color: "#999", minWidth: 40 }}>{(step + 1) + "/" + STEP_NAMES.length}</span>
+      </div>
+
+      <div style={{ textAlign: "center", marginBottom: 12 }}>
+        <span style={{ background: word.color, color: "#fff", borderRadius: 20, padding: "4px 16px", fontSize: 14, fontWeight: 600 }}>
+          {STEP_LABELS[step]}
+        </span>
+      </div>
+
+      <div style={{
+        background: "#fff", borderRadius: 24, padding: 20,
+        boxShadow: "0 4px 20px " + word.color + "20", maxWidth: 400, margin: "0 auto",
+        animation: "popIn 0.3s ease"
+      }}>
+        {content}
+      </div>
+
+      {step < 5 && (
+        <div style={{
+          position: "fixed", bottom: 0, left: 0, right: 0,
+          background: "#fff", padding: "12px 20px", display: "flex", gap: 12,
+          justifyContent: "center", boxShadow: "0 -2px 10px rgba(0,0,0,0.06)",
+          borderTop: "1px solid #f0f0f0"
+        }}>
+          {step > 0 && (
+            <button onClick={prevStep} style={{
+              flex: 1, maxWidth: 160, background: "#f5f5f5", border: "none", borderRadius: 16,
+              padding: "14px", fontSize: 18, cursor: "pointer", color: "#666"
+            }}>{"\u2b05\ufe0f \u4e0a\u4e00\u6b65"}</button>
+          )}
+          <button onClick={nextStep} style={{
+            flex: 1, maxWidth: 240, background: word.color, color: "#fff", border: "none",
+            borderRadius: 16, padding: "14px", fontSize: 18, cursor: "pointer", fontWeight: 700,
+            boxShadow: "0 3px 12px " + word.color + "44"
+          }}>
+            {step === 4 ? "\u5199\u597d\u5566 \u27a1\ufe0f" : "\u4e0b\u4e00\u6b65 \u27a1\ufe0f"}
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(React.createElement(App));
+</script>
+</body>
+</html>
